@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JMEP-Ecohealth App</title>
+<meta name="claude:search" content="Working mobile app prototype called JMEP-Ecohealth App for villages around the JMEP mine in Botswana. People see air quality, wind speed and direction, a dust map, alerts with safety steps, a breathing symptom check, clinic contacts and a preparedness checklist. A simulator changes wind, dust and smoke to test alerts. Phone-style app with a horizon that turns from clear blue to dusty red; also an air quality monitor or community early-warning app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101a21);--ink:light-dark(#0b2230,#eef5f8);--mute:light-dark(#4a5d68,#a9bac4);--line:light-dark(#d5dfe4,#2b3a44);--soft:light-dark(#eef4f6,#1a2831);--blue:light-dark(#0e5c86,#7cc4ec);--ground:light-dark(#b9d9e8,#0a1217);--red:#a3162c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible Next",Verdana,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:21px;line-height:1.2;font-weight:800}h3{font-size:17px;line-height:1.3;font-weight:800}
+small,.s{font-size:14px;color:var(--mute)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 14px}
+.pri{background:light-dark(#0e5c86,#7cc4ec);color:light-dark(#fff,#06202e);border:0;font-weight:600}
+select,input:not([type=range]):not([type=checkbox]),textarea{min-height:44px;width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+:focus-visible{outline:3px solid #e07b1a;outline-offset:2px}
+a{color:var(--blue)}[hidden]{display:none!important}
+.l0{--c:#17719f;--t:light-dark(#0e5c86,#8fd0f2)}.l1{--c:#8a5c00;--t:light-dark(#7a5000,#f0c766)}.l2{--c:#b2430f;--t:light-dark(#a33a0a,#ffa877)}.l3{--c:#8a1730;--t:light-dark(#8a1730,#ff9aa9)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{height:100%;display:grid}
+#app{position:relative;height:100%;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+#top{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+#top b{font-size:16px;line-height:1.1;font-weight:800}#top select{flex:1;padding-inline:8px;font-weight:600}#top button{padding:8px 11px}
+main{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.pad{padding:18px 16px;display:grid;gap:14px}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg)}
+nav a{display:grid;justify-items:center;gap:2px;padding:8px 0 9px;font-size:13px;text-decoration:none;color:var(--mute);position:relative}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav a[aria-current]{color:var(--blue);font-weight:800;box-shadow:inset 0 3px var(--blue)}
+#badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--red);color:#fff;border-radius:9px;min-width:18px;font-size:13px;line-height:18px;text-align:center;font-weight:800}
+#toast{position:absolute;z-index:5;inset:8px 8px auto;padding:12px 14px;border-radius:14px;background:var(--c);color:#fff;box-shadow:0 8px 24px #0006;text-align:left;border:0;transition:transform .3s;transform:translateY(-160%);visibility:hidden}
+#toast.on{transform:none;visibility:visible}
+@media(min-width:760px){
+ #stage{grid-template-columns:minmax(0,400px) minmax(280px,380px);gap:36px;justify-content:center;align-items:center;padding:20px}
+ #app{height:min(850px,calc(100vh - 40px));border-radius:40px;border:9px solid #10181d;box-shadow:0 24px 50px #0005}
+ #simb{display:none}
+}
+</style>
+<div id="stage">
+<div id="app">
+<header id="top"><b>JMEP-<br>Ecohealth</b><select id="village" aria-label="Your village"></select><button id="lang" aria-label="Switch between English and Setswana">SET</button><button id="simb">Demo</button></header>
+<main id="main">
+
+<style>
+#sky{position:relative;height:clamp(330px,52vh,430px);overflow:hidden;color:var(--si);background:linear-gradient(var(--s1),var(--s2) 78%);transition:background .5s}
+#sky svg{position:absolute;inset:auto 0 0;width:100%;height:64%}
+#sky .txt{position:relative;padding:16px;z-index:1}
+#sky h1{font-size:clamp(40px,12vw,52px);line-height:1;font-weight:800;margin:2px 0 6px}
+#sky p{max-width:32ch}#say{font-size:18px;line-height:1.35;font-weight:600}
+.puff{animation:puff 9s linear infinite}@keyframes puff{from{transform:translateX(-140px)}to{transform:translateX(480px)}}
+.rev .puff{animation-direction:reverse}
+#nums{display:grid;grid-template-columns:1fr 1fr 1.15fr;border-bottom:1px solid var(--line)}
+#nums>div{padding:12px 6px 12px 14px;border-left:1px solid var(--line)}#nums>div:first-child{border:0}
+#nums strong{display:block;font-size:30px;line-height:1.1;font-weight:800;color:var(--t,inherit)}
+#fc{display:flex;align-items:flex-end;gap:2px;height:120px}
+#fc button{flex:1;min-height:0;height:100%;padding:0;border:0;background:none;border-radius:4px;display:flex;align-items:flex-end}
+#fc i{display:block;width:100%;background:var(--c);border-radius:3px 3px 0 0}#fc [aria-pressed=true] i{outline:2px solid var(--ink);outline-offset:1px}
+.ax{display:flex;justify-content:space-between}
+ol.do,ul.do{margin:0;padding-left:22px;display:grid;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section id="v-air">
+ <div id="sky"><div class="txt"><p id="where"></p><h1 id="lvl"></h1><p id="say"></p></div>
+ <svg viewBox="0 0 390 230" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><linearGradient id="hg" x2="0" y2="1"><stop stop-color="var(--hz)" stop-opacity="0"/><stop offset=".45" stop-color="var(--hz)"/></linearGradient></defs><circle id="sun" cx="318" cy="62" r="24" fill="#fff" opacity=".75"/>
+  <path d="M0 150Q70 122 140 144T290 134T390 148V230H0Z" fill="var(--h1)"/>
+  <g fill="var(--h2)"><path d="M226 72h10l4 92h-18z"/><path d="M246 118h44v46h-44zM292 130h26v34h-26z"/><path d="M186 164q8-26 4-42h28q-4 16 4 42z"/></g>
+  <g id="smoke" fill="var(--hz)"><ellipse class="puff" cx="0" cy="104" rx="70" ry="13"/><ellipse class="puff" style="animation-delay:-3s" cx="0" cy="132" rx="95" ry="16"/><ellipse class="puff" style="animation-delay:-6s" cx="0" cy="78" rx="55" ry="10"/></g>
+  <path d="M0 168Q110 150 210 166T390 160V230H0Z" fill="var(--h3)"/>
+  <rect id="haze" width="390" height="230" fill="url(#hg)"/>
+  <g id="tree" style="transform-origin:76px 206px;transition:transform .5s"><path d="M72 208q5-34-2-58l-20-22 3-3 20 18 4 0 22-24 4 3-22 28q-4 26 1 58z" fill="#2a1c14"/><path d="M12 124q4-22 32-20 12-18 40-10 30-8 40 10 22 0 24 18-30 8-66 4-40 6-70-2z" fill="var(--lf)"/></g>
+  <path d="M0 204Q100 192 200 204T390 200V230H0Z" fill="var(--h4)"/>
+  <g id="grass" stroke="var(--h5)" stroke-width="2.5" stroke-linecap="round" fill="none"></g>
+ </svg></div>
+ <div id="nums"></div>
+ <div class="pad">
+  <p class="s" id="simnote"></p>
+  <h2 id="doh"></h2><ol class="do" id="do"></ol>
+  <h2>Next 24 hours</h2><p id="best"></p>
+  <div id="fc" role="group" aria-label="Hourly dust forecast"></div><div class="ax s" id="fax"></div><p id="fcs" aria-live="polite"></p>
+  <h2>Who is at home?</h2><p class="s">Choose any that apply. You will get alerts one level earlier and extra advice. This stays on your phone.</p>
+  <div class="chips" id="who"></div>
+ </div>
+</section>
+
+<style>
+#mapbox{position:relative;background:light-dark(#efe3c8,#2a2419)}#mapbox canvas,#mapbox svg{display:block;width:100%}#mapbox canvas{position:absolute;inset:0;height:100%}#mapbox svg{position:relative}
+#mapbox text{font:600 13px "Atkinson Hyperlegible Next",sans-serif;fill:light-dark(#22190a,#f6edda)}
+.pin{cursor:pointer}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0}
+.vrow b:last-of-type{color:var(--t)}.vrow .bar{grid-column:1/-1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--c)}
+</style>
+<section id="v-map" hidden>
+ <div id="mapbox"><canvas id="cv"></canvas><svg id="map" viewBox="0 0 390 350" role="img" aria-label="Map of four villages around the mine with wind direction"></svg></div>
+ <div class="pad"><h2 id="wt"></h2><p id="wx"></p><div id="vlist"></div>
+ <p class="s">Village positions are real. The mine position is approximate. Readings and the dust plume are simulated; the plume shows wind direction and does not prove where dust came from.</p></div>
+</section>
+
+<style>
+.al{border-radius:14px;background:var(--c);color:#fff;padding:14px 16px;display:grid;gap:8px}.al small{color:#fff}.al button{background:#fff;color:#14222b;border:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}.sms{background:#fff;color:#14222b;border-radius:10px;padding:10px 12px;font-size:15px}
+form{display:grid;gap:12px}label{display:grid;gap:4px;font-weight:600}
+.rep{border-top:1px solid var(--line);padding-top:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;overflow-wrap:anywhere}
+</style>
+<section id="v-alerts" hidden><div class="pad">
+ <h2>Alerts for <span id="av"></span></h2><div id="alist" style="display:grid;gap:12px"></div>
+ <h2>Report dust or smoke</h2>
+ <form id="rf"><label>What do you see or smell?<select id="r-what"><option>Dust cloud</option><option>Smoke from burning coal</option><option>Veld fire smoke</option><option>Strong chemical or gas smell</option><option>Dust from trucks on the road</option></select></label>
+ <label>How bad is it?<select id="r-bad"><option>I can see it but breathe normally</option><option>It irritates eyes or throat</option><option>People are struggling to breathe</option></select></label>
+ <label>Where exactly? (optional)<input id="r-note" maxlength="140" placeholder="For example, near the kgotla"></label>
+ <button class="pri">Save report</button><p id="rmsg" role="status"></p></form>
+ <div id="reps" style="display:grid;gap:10px"></div>
+ <p class="s">In this prototype, reports are saved on this phone only and nobody receives them.</p>
+</div></section>
+
+<style>
+#sos{background:var(--red);color:#fff;padding:16px;display:grid;gap:8px}#sos a{color:#fff;font-size:34px;font-weight:800;line-height:1.1}
+.ck{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:center;min-height:46px;font-weight:400;border-bottom:1px solid var(--line);padding:6px 0}.ck input{width:24px;height:24px;margin:0;accent-color:#0e5c86}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:800;padding:0 0 4px}
+#res{border-radius:14px;background:var(--c);color:#fff;padding:16px;display:grid;gap:10px}#res a{color:#fff;font-weight:800}#res button{background:#fff;color:#14222b;border:0}
+.fac{border-top:1px solid var(--line);padding:14px 0;display:grid;gap:6px}.fac a{font-size:19px;font-weight:800}
+</style>
+<section id="v-health" hidden>
+ <div id="sos"><h2 id="sosh"></h2><a href="tel:997">Call 997</a><p>Free government ambulance line, 24 hours. The government lists the ambulance service for Mahalapye town, not these villages, so <b>also phone the clinic and arrange a car straight away.</b></p></div>
+ <div class="pad">
+ <h2>Check symptoms</h2><p class="s">This guides you to the right place. It cannot diagnose you; a nurse needs to examine you. If you are worried, go.</p>
+ <form id="sy"><label>Who is ill?<select id="s-age"><option value="adult">Adult</option><option value="child">Child, 2 months to 12 years</option><option value="baby">Baby under 2 months</option><option value="old">Person over 60</option></select></label>
+ <fieldset><legend>Danger signs</legend><div id="dang"></div></fieldset><fieldset><legend>Other signs</legend><div id="oth"></div></fieldset></form>
+ <div id="res" aria-live="polite"></div>
+ <h2>Health facilities</h2><div id="facs"></div>
+ </div>
+</section>
+
+<style>
+details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;font-weight:800;padding:11px 0}details p{padding-bottom:12px}
+#pb{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}#pb i{display:block;height:100%;background:light-dark(#0e5c86,#7cc4ec);transition:width .3s}
+</style>
+<section id="v-prepare" hidden><div class="pad">
+ <h2>Get your home ready</h2><p id="pc"></p><div id="pb"><i></i></div><div id="chk"></div>
+ <h2>Learn</h2>
+ <div>
+ <details open><summary>What dust and smoke do to your lungs</summary><p>Large dust (PM10) irritates the nose, throat and airways. Fine particles (PM2.5) go deep into the lungs and can reach the blood. Both can trigger asthma attacks and make chest infections and heart disease worse.</p></details>
+ <details><summary>Flu, colds and pneumonia</summary><p>These spread through coughs, sneezes and hands. Cover coughs, wash hands with soap, open windows when the air outside is clean, and stay home when ill. Pneumonia is serious in young children and older people: fast or difficult breathing needs a nurse immediately.</p></details>
+ <details><summary>Tuberculosis (TB)</summary><p>A cough for 2 weeks or more, night sweats, fever or weight loss needs a TB test. Anyone living with HIV should be checked for any cough, however short. TB can be cured with the full course of treatment.</p></details>
+ <details><summary>Asthma and COPD</summary><p>Keep your reliever inhaler with you and refill it early. If it is not helping, that is an emergency.</p></details>
+ <details><summary>If you work with coal or rock dust</summary><p>Years of breathing coal or silica dust can permanently scar the lungs, and silica dust raises the risk of TB. Use a fitted respirator, wet down dust, change out of work clothes before going home, and ask your employer about regular lung checks.</p></details>
+ <details><summary>Which mask works?</summary><p>A close-fitting FFP2 or N95 mask filters fine dust. Cloth and surgical masks help stop coughs spreading but filter fine dust poorly. Masks do not protect against gases. Do not put masks on children under 2 years.</p></details>
+ <details><summary>Smoke inside the home</summary><p>Cooking fires and paraffin can make indoor air worse than outdoor air. Cook outside or in a separate, open kitchen, use dry wood, and keep babies away from the smoke. Never bring a burning brazier indoors to keep warm: its gas can kill.</p></details>
+ </div>
+ <h2>How the levels work</h2><div id="lv"></div>
+ <p class="s">Levels use the World Health Organization 2021 daily guideline and interim targets, in µg/m³. The prototype applies these daily limits to hourly readings. Health and environment officials should confirm final alert levels for Botswana.</p>
+ <h2>About this prototype</h2>
+ <ul class="do"><li><b>Simulated:</b> all air, wind and forecast readings, and all alerts.</li><li><b>Working:</b> alert rules, map, symptom guide, checklist and reports.</li><li><b>Needed for a live service:</b> calibrated PM sensors and a wind mast in each village, SMS delivery, clinic staff to receive referrals, and an agreed owner for issuing alerts.</li><li><b>Setswana:</b> a draft covering main messages. A first-language health worker must check it before use.</li><li><b>Independence:</b> this is not an official product of JMEP, Jindal or the Ministry of Health.</li></ul>
+</div></section>
+</main>
+<nav id="nav"></nav>
+<button id="toast" class="l0" role="status"></button>
+</div>
+
+<style>
+#sim{background:var(--bg);padding:20px;border-radius:20px;display:grid;gap:14px;align-self:center;max-height:calc(100vh - 40px);overflow:auto}
+#sim label span{float:right;font-weight:800}#sim input{width:100%;height:32px;accent-color:#0e5c86;margin:0}
+#sc{display:grid;grid-template-columns:1fr 1fr;gap:8px}#sc button{text-align:left;line-height:1.25;font-size:15px}#sc [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:759px){#sim{position:fixed;z-index:9;inset:auto 0 0;border-radius:20px 20px 0 0;max-height:80%;box-shadow:0 -10px 40px #0007;visibility:hidden;transform:translateY(105%);transition:transform .25s,visibility .25s}#sim.on{transform:none;visibility:visible}}
+@media(min-width:760px){#simx{display:none}}
+</style>
+<aside id="sim" aria-label="Simulator"><div><h2>Simulate conditions</h2><p class="s">Stands in for real sensors. Change the weather and watch the app respond.</p></div>
+<div id="sc"></div>
+<label for="i-sp"><div>Wind speed <span id="o-sp"></span></div></label><input type="range" id="i-sp" min="0" max="60">
+<label for="i-dir"><div>Wind from <span id="o-dir"></span></div></label><input type="range" id="i-dir" min="0" max="355" step="5">
+<label for="i-act"><div>Dust at the mine <span id="o-act"></span></div></label><input type="range" id="i-act" min="0" max="100" step="5">
+<button class="pri" id="simx">See the result</button></aside>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const V=[
+ {id:'mma',n:'Mmaphashalala',la:-23.6475,lo:26.8236,f:'mma'},
+ {id:'moo',n:'Mookane',la:-23.6881,lo:26.6595,f:'moo'},
+ {id:'pal',n:'Pallaroad (Dinokwe)',s:'Pallaroad',la:-23.4036,lo:26.6983,f:'pal'},
+ {id:'dov',n:'Dovedale',la:-23.5236,lo:27.0442,f:'dov'}];
+const M={la:-23.6019,lo:26.7865};
+V.forEach(v=>{v.s=v.s||v.n;const y=(v.la-M.la)*110.8,x=(v.lo-M.lo)*102;v.d=Math.hypot(x,y);v.b=(Math.atan2(x,y)*180/Math.PI+360)%360});
+const SC=[
+ {k:'wind',n:'Windy, dust blowing from mine',sp:26,dir:325,act:65,base:32,r:.32,h:10},
+ {k:'moo',n:'Wind towards Mookane',sp:30,dir:55,act:75,base:32,r:.32,h:11},
+ {k:'clear',n:'Clear day',sp:9,dir:80,act:35,base:22,r:.4,h:8},
+ {k:'storm',n:'Regional dust storm',sp:46,dir:200,act:50,base:190,r:.3,h:15,fall:5},
+ {k:'fire',n:'Veld fire smoke',sp:14,dir:110,act:35,base:88,r:.75,h:16,fall:7},
+ {k:'still',n:'Cold, still morning',sp:3,dir:0,act:40,base:62,r:.66,h:6,fall:4}];
+const LV=[
+ {en:'Good',tn:'O siame',s:['#7cc0e4','#e2f2f9'],ink:'#06283c',h:['#a9c9cf','#5c7f89','#b9b36c','#8c8a3c','#5f6a26'],hz:'#eaf4f7',lf:'#3f6b34',
+  say:['Air is clean. Carry on as normal.','Mowa o phepa. Tswelela ka ditiro tsa gago.'],
+  do:['Open windows and let fresh air through the house.','Good time for sport, farming and drying washing.','Check that inhalers and masks are ready for the next dusty day.']},
+ {en:'Moderate',tn:'O magareng',s:['#e6c274','#f8ecca'],ink:'#2d1f00',h:['#d3bd85','#94794a','#bf9f55','#94762f','#6b5522'],hz:'#f1dca6',lf:'#5e6a30',
+  say:['Take it easier outside if you have asthma, lung or heart disease.','Fokotsa ditiro tse di thata kwa ntle fa o na le asema, bolwetse jwa makgwafo kgotsa jwa pelo.'],
+  do:['People with asthma, lung or heart disease: avoid heavy work outside and carry your inhaler.','Watch children for coughing or wheezing while they play.','Damp down yards before sweeping. Do not burn rubbish.']},
+ {en:'High',tn:'O maswe',s:['#df8d4c','#f5cfa4'],ink:'#2a0e00',h:['#d09a66','#8d5a35','#b67c44','#8f5a2b','#633c1b'],hz:'#eab27a',lf:'#6a5a2b',
+  say:['Spend less time outside. Close windows and doors.','Fokotsa nako kwa ntle. Tswala difensetere le mabati.'],
+  do:['Close windows and doors on the windy side. Lay a damp cloth along gaps.','Move school sport and heavy outdoor work to a cleaner hour.','If you must be outside, wear a close-fitting FFP2 or N95 mask.','Cover water containers and food. Wipe dust with a wet cloth; do not dry-sweep.','Do not smoke or make fires indoors.']},
+ {en:'Very high',tn:'O kotsi',s:['#651a2b','#b5563c'],ink:'#fff',h:['#9c4a38','#5f2424','#87402c','#5c2a1f','#3a1812'],hz:'#a8553d',lf:'#42301d',
+  say:['Stay indoors. Keep windows and doors closed.','Nna mo tlung. Tswala difensetere le mabati.'],
+  do:['Stay indoors in the room with the fewest gaps. Bring children, older people and anyone ill inside first.','Stop outdoor work, sport and school activities.','If you must go out, wear an FFP2 or N95 mask and cover your eyes.','Driving in dust: slow down, lights on. If you cannot see, pull well off the road.','Keep inhalers and medicines within reach. Get help early if breathing gets worse.']}];
+const LIM=[[45,15],[75,37.5],[150,75]];
+const WHO=[['kid','Young children','Children breathe faster than adults, so bring them inside first.'],['old','People over 60','Check on older relatives and neighbours twice a day.'],['lung','Asthma, COPD or past TB','Follow your treatment plan and keep your reliever inhaler in your hand, not in a cupboard.'],['heart','Heart disease','Rest. Chest pain or sudden breathlessness is an emergency.'],['preg','Pregnancy','Rest indoors, drink water, and tell the nurse about any breathing trouble.'],['work','Outdoor or mine worker','Ask for a fitted respirator, wet down dust, and take breaks indoors.']];
+const DANG=['Struggling to breathe or cannot finish a sentence','Blue or grey lips or face','Confused, very sleepy or hard to wake','Chest pain or pressure','Inhaler is not helping','Coughing up blood','Child: chest pulls in with each breath','Child: cannot drink, breastfeed or keeps vomiting'];
+const OTH=['Cough','Fever','Breathing faster than normal','Wheezing or tight chest','Cough for 2 weeks or more','Night sweats or losing weight','Sore throat or runny nose','Itchy or burning eyes'];
+const FAC=[
+ {k:'mma',n:'Mmaphashalala Health Post',d:'Nurse care. No beds.'},
+ {k:'moo',n:'Mookane Clinic',d:'The main clinic for the four villages.',t:'+267 477 3601',w:'Number from a travel directory. Call to confirm before you need it.'},
+ {k:'pal',n:'Pallaroad (Dinokwe) Health Post',d:'Nurse care. No beds.'},
+ {k:'dov',n:'Dovedale Health Post',d:'Nurse care. No beds.'},
+ {k:'hos',n:'Mahalapye District Hospital',d:'Hospital for serious illness, on the A1 road.',t:'+267 471 8000'},
+ {k:'dh',n:'Mahalapye District Health Team',d:'Questions about services in the villages.',t:'+267 471 0269'}];
+const CHK=['Save 997 and your clinic’s number in every phone at home','Agree who has a car and can drive to Mahalapye at night','Keep at least 2 weeks of asthma, heart, TB or HIV medicine','Buy a few FFP2 or N95 masks that fit adults','Choose one room with the fewest gaps as your clean-air room','Keep cloths and tape ready to seal windows and doors','Store clean, covered drinking water','Ask the nurse which vaccines your family needs, such as flu and child vaccines','List neighbours who live alone and need checking','Know where the health post or clinic is and how to get there'];
+const NAV=[['air','Air','Mowa','M3 8h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 18h7'],['map','Map','Mmapa','M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14'],['alerts','Alerts','Dikitsiso','M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4'],['health','Health','Boitekanelo','M12 5v14M5 12h14M3 3h18v18H3z'],['prepare','Prepare','Ipaakanye','M4 7l2 2 3-4M4 16l2 2 3-4M13 7h7M13 16h7']];
+let S={v:'mma',lang:0,sc:0,sp:26,dir:325,act:65,who:[],chk:[],rep:[],num:{},ok:[],sy:[],age:'adult'};
+try{const o=JSON.parse(localStorage.getItem('hema')||'{}');S={...S,...o}}catch(e){}
+const save=()=>{try{localStorage.setItem('hema',JSON.stringify({...S,ok:[],sy:[],age:'adult'}))}catch(e){}};
+const cur=()=>V.find(v=>v.id===S.v)||V[0],tr=(e,t)=>S.lang?t:e;
+const dirs=['north','north-east','east','south-east','south','south-west','west','north-west'],dn=d=>dirs[Math.round(((d%360)+360)%360/45)%8];
+const w=h=>.55+.45*Math.max(0,Math.cos((h-14)/12*Math.PI));
+const diff=(a,b)=>Math.abs(((a-b+540)%360)-180);
+const toward=()=>(+S.dir+180)%360;
+function calc(v,k=0){const c=SC[S.sc],h=(c.h+k)%24,sp=S.sp*w(h)/w(c.h);
+ const base=c.fall?30+(c.base-30)*Math.exp(-k/c.fall):c.base;
+ const lift=Math.max(0,(sp-12)/20)**1.3,a=Math.exp(-(diff(v.b,toward())**2)/(2*28*28));
+ const mine=S.act*4*lift*a/(1+v.d/8),p10=Math.round(base+mine),p25=Math.round(base*(c.fall?.32+(c.r-.32)*Math.exp(-k/c.fall):c.r)+mine*.28);
+ let l=0;LIM.forEach((x,i)=>{if(p10>x[0]||p25>x[1])l=i+1});return{h,sp:Math.round(sp),p10,p25,l,mine}}
+const hh=h=>String(h%24).padStart(2,'0')+':00';
+let sel=0,open={},last='',tt=0;
+
+function air(){const v=cur(),n=calc(v),L=LV[n.l],sk=$('sky');
+ [['--s1',L.s[0]],['--s2',L.s[1]],['--si',L.ink],['--hz',L.hz],['--lf',L.lf],...L.h.map((c,i)=>['--h'+(i+1),c])].forEach(x=>sk.style.setProperty(...x));
+ $('where').textContent=tr('Air in ','Mowa kwa ')+v.n;$('lvl').textContent=tr(L.en,L.tn);$('say').textContent=tr(...L.say);
+ $('haze').setAttribute('opacity',Math.min(.62,n.p10/330));$('smoke').setAttribute('opacity',Math.min(.9,n.p10/170));
+ const east=Math.sin(toward()*Math.PI/180)>=0?1:-1;$('smoke').setAttribute('class',east<0?'rev':'');
+ $('smoke').querySelectorAll('.puff').forEach(p=>p.style.animationDuration=Math.max(3,22-S.sp/2.6)+'s');
+ $('tree').style.transform=`skewX(${-east*S.sp/4.5}deg)`;
+ let g='';for(let x=4;x<390;x+=9){const H=12+(x*7)%13;g+=`<path d="M${x} 228q0-${H/2} ${east*S.sp/4} -${H}"/>`}$('grass').innerHTML=g;
+ $('nums').className='l'+n.l;
+ $('nums').innerHTML=`<div><small>Dust PM10</small><strong>${n.p10}</strong><small>µg/m³, limit 45</small></div><div><small>Fine PM2.5</small><strong>${n.p25}</strong><small>µg/m³, limit 15</small></div><div style="--t:var(--ink)"><small>Wind km/h</small><strong>${S.sp} <svg width="24" height="24" viewBox="0 0 24 24" style="transform:rotate(${toward()}deg);vertical-align:-2px"><path d="M12 2l7 9h-4.500v11h-5V11H5z" fill="currentColor"/></svg></strong><small>from ${dn(S.dir)}</small></div>`;
+ $('simnote').textContent=`Simulated reading, ${hh(n.h)}. Not real air data. Prototype, not an official JMEP app.`;
+ $('doh').textContent=tr('What to do now','Se o tshwanetseng go se dira');
+ $('do').innerHTML=[...L.do,...WHO.filter(x=>S.who.includes(x[0])).map(x=>x[2])].map(x=>`<li>${x}</li>`).join('');
+ const F=Array.from({length:24},(_,k)=>calc(v,k)),mx=Math.max(100,...F.map(f=>f.p10));
+ let b=null;for(let k=0;k<22;k++){if(F[k].h<6||F[k].h>15)continue;const a=(F[k].p10+F[k+1].p10+F[k+2].p10)/3;if(!b||a<b.a)b={a,k,l:Math.max(F[k].l,F[k+1].l,F[k+2].l)}}
+ $('best').innerHTML=`Cleanest daytime hours: <b>${hh(F[b.k].h)} to ${hh(F[b.k].h+3)}</b>${b.k+F[0].h>=24?' tomorrow':''} (${LV[b.l].en.toLowerCase()}).`;
+ $('fc').innerHTML=F.map((f,k)=>`<button data-k="${k}" class="l${f.l}" aria-pressed="${k===sel}" aria-label="${hh(f.h)}, ${LV[f.l].en}, PM10 ${f.p10}"><i style="height:${f.p10/mx*100}%"></i></button>`).join('');
+ $('fax').innerHTML=[0,6,12,18,23].map(k=>`<span>${hh(F[k].h)}</span>`).join('');
+ const f=F[sel];$('fcs').innerHTML=`<b>${hh(f.h)}: ${LV[f.l].en}.</b> PM10 ${f.p10}, PM2.5 ${f.p25}, wind ${f.sp} km/h.`;
+ $('who').innerHTML=WHO.map(x=>`<button data-w="${x[0]}" aria-pressed="${S.who.includes(x[0])}">${x[1]}</button>`).join('')}
+
+const X=lo=>28+(lo-26.63)*102*7.2,Y=la=>45+(-23.385-la)*110.8*7.2;
+function map(){const m=[X(M.lo),Y(M.la)],A=toward()*Math.PI/180,len=Math.min(300,40+S.sp*5),p=(a,l)=>[m[0]+Math.sin(a)*l,m[1]-Math.cos(a)*l],a=p(A-.42,len),b=p(A+.42,len),op=Math.min(.6,S.act/100*Math.max(0,(S.sp-8)/24));
+ let s=`<path d="M${m}L${a}Q${p(A,len*1.2)} ${b}Z" fill="#b2430f" opacity="${op}"/>`;
+ s+=`<g transform="translate(${m})"><rect x="-11" y="-11" width="22" height="22" rx="4" fill="#14222b"/><path d="M-6 6V-1l4 3V-1l4 3V-7h4V6z" fill="#fff"/><text x="-16" y="5" text-anchor="end">JMEP mine</text></g>`;
+ V.forEach(v=>{const n=calc(v),x=X(v.lo),y=Y(v.la),r=x>300;s+=`<g class="pin l${n.l}" data-v="${v.id}" tabindex="0" role="button" aria-label="${v.n}, ${LV[n.l].en}" transform="translate(${x} ${y})"><circle r="24" fill="transparent"/><circle r="17" fill="var(--c)" stroke="${v.id===S.v?'light-dark(#14222b,#fff)':'#fff'}" stroke-width="${v.id===S.v?4:2}"/><text y="5" text-anchor="middle" style="fill:#fff;font-weight:800">${n.p10}</text><text y="${v.id==='mma'?35:-24}" x="${r?20:v.id==='mma'?34:0}" text-anchor="${r?'end':'middle'}">${v.s}</text></g>`});
+ s+=`<g transform="translate(24 338)" stroke="currentColor" stroke-width="2"><path d="M0 0v6h72V0" fill="none"/><text x="36" y="-3" text-anchor="middle" stroke="none">10 km</text></g><g transform="translate(362 306)"><path d="M0-14l7 18-7-4-7 4z" fill="currentColor"/><text y="22" text-anchor="middle">N</text></g><text x="200" y="20" text-anchor="middle">Mahalapye hospital is further north</text>`;
+ $('map').innerHTML=s;
+ const hit=V.filter(v=>diff(v.b,toward())<40).sort((x,y)=>x.d-y.d);
+ $('wt').textContent=S.sp<4?'Almost no wind':`${S.sp} km/h, blowing towards the ${dn(toward())}`;
+ $('wx').textContent=S.sp<4?'Dust and smoke stay where they are made, so fires near home matter most.':hit.length?`${hit.map(v=>v.s).join(' and ')} ${hit.length>1?'are':'is'} downwind of the mine. Air from the mine reaches ${hit[0].s} in about ${Math.max(1,Math.round(hit[0].d/S.sp*60))} minutes.`:'None of the four villages is directly downwind of the mine.';
+ $('vlist').innerHTML=V.map(v=>{const n=calc(v);return`<button class="vrow l${n.l}" data-v="${v.id}"><b>${v.n}</b><b>${LV[n.l].en}</b><small>${Math.round(v.d)} km ${dn(v.b)} of the mine</small><small>PM10 ${n.p10}</small><span class="bar"><i style="width:${Math.min(100,n.p10/2)}%"></i></span></button>`}).join('')}
+
+function getAlerts(){const v=cur(),n=calc(v),min=S.who.length?1:2,A=[],F=Array.from({length:13},(_,k)=>({...calc(v,k),k})),pk=F.reduce((a,b)=>b.l>a.l?b:a,F[0]);
+ const down=S.sp>=4&&diff(v.b,toward())<40;
+ if(n.l>=min)A.push({id:'now'+n.l,l:n.l,t:`${LV[n.l].en} dust or smoke now`,x:LV[n.l].say[S.lang]+(down&&n.mine>10?' The wind is blowing from the mine area towards you.':''),s:`JMEP-Ecohealth ALERT ${v.s}: air ${LV[n.l].en.toUpperCase()}. ${LV[n.l].say[S.lang]} Trouble breathing? Call 997.`});
+ if(pk.l>n.l&&pk.l>=min)A.push({id:'soon'+pk.l,l:pk.l,t:`${LV[pk.l].en} levels expected from ${hh(pk.h)}`,x:'Finish outdoor work early, bring washing in, and get masks and inhalers ready.',s:`JMEP-Ecohealth WARNING ${v.s}: air expected ${LV[pk.l].en.toUpperCase()} from ${hh(pk.h)}. Finish outdoor work early. Keep inhalers ready.`});
+ return A.map(a=>({...a,id:v.id+S.sc+a.id}))}
+function alerts(){const A=getAlerts(),v=cur();$('av').textContent=v.n;
+ $('alist').innerHTML=A.map(a=>`<div class="al l${a.l}"><h3>${a.t}</h3><p>${a.x}</p><div class="row"><button data-ok="${a.id}">${S.ok.includes(a.id)?'Read':'Mark as read'}</button><button data-sms="${a.id}">${open[a.id]?'Hide SMS':'See SMS version'}</button></div>${open[a.id]?`<p class="sms">${a.s}</p><small>For people without a smartphone. ${a.s.length} characters.</small><button data-copy="${a.id}">Copy to share</button>`:''}</div>`).join('')||'<p>No alerts now. You will be warned here if the air gets worse.</p>';
+ const k=A.filter(a=>!S.ok.includes(a.id)).length;nav(k);
+ const key=A.map(a=>a.id).join();if(key!==last){last=key;clearTimeout(tt);const t=$('toast');if(A[0]&&tab()!=='alerts'){t.className='l'+A[0].l+' on';t.innerHTML=`<b>${v.s}: ${A[0].t}</b><br>Tap for what to do`;tt=setTimeout(()=>t.classList.remove('on'),4500)}else t.classList.remove('on')}}
+function reps(){$('reps').innerHTML=S.rep.map((r,i)=>`<div class="rep"><div><b>${esc(r.w)}</b>, ${esc(r.v)}<br>${esc(r.b)}${r.n?'<br>'+esc(r.n):''}<br><small>${esc(r.t)}</small></div><button data-del="${i}">Remove</button></div>`).join('')}
+
+function triage(){const d=S.sy.filter(x=>x[0]==='d'),o=S.sy.filter(x=>x[0]==='o'),has=i=>o.includes('o'+i),v=cur(),f=FAC.find(x=>x.k===v.f),r=$('res');let l,t,x;
+ if(!S.sy.length){r.hidden=true;return}r.hidden=false;
+ if(d.length||(S.age==='baby'&&(has(1)||has(2)||has(3)))){l=3;t='Emergency: get help now';x=`Call <a href="tel:997">997</a>. At the same time phone the clinic and arrange a car to ${f.n} or Mahalapye District Hospital, whichever can treat you soonest. Sit the person upright, loosen tight clothes and use their reliever inhaler if they have one. Do not leave them alone.`}
+ else if(S.age==='baby'||has(2)||has(3)||(has(0)&&has(1))||(S.age==='old'&&(has(0)||has(1)))){l=2;t='See a nurse today';x=`Go to ${f.n} today. If it is closed, or breathing gets harder, go to Mookane Clinic or Mahalapye District Hospital.`}
+ else if(has(4)||has(5)){l=1;t='Get a TB test this week';x=`Go to ${f.n} and ask for a TB test. Until then, cover coughs, keep windows open when the air outside is clean, and sleep in a separate room if you can. If you live with HIV, go today.`}
+ else{l=0;t='Care at home and watch closely';x='Rest, drink water and stay away from dust and smoke. Rinse irritated eyes with clean water. See a nurse if you are not better in 3 days, if a fever starts, or sooner if you are pregnant, living with HIV or have a lung or heart condition. Any danger sign means get help now.'}
+ r.className='l'+l;r.innerHTML=`<h3>${t}</h3><p>${x}</p><button id="ref">Copy a message for the nurse</button><small style="color:#fff">In the live app this could go straight to the clinic. Here it is only copied.</small>`}
+function refText(){const a={adult:'Adult',child:'Child, 2 months to 12 years',baby:'Baby under 2 months',old:'Person over 60'}[S.age];return`Hello, I am in ${cur().n}. ${a}. Signs: ${S.sy.map(x=>(x[0]==='d'?DANG:OTH)[+x.slice(1)]).join('; ')}. Please advise if we should come in.`}
+function health(){$('sosh').textContent=tr('Cannot breathe properly?','A o palelwa ke go hema? Leletsa 997 ka bonako.');
+ const c=(a,p)=>a.map((x,i)=>`<label class="ck"><input type="checkbox" id="s-${p}${i}" data-s="${p+i}" ${S.sy.includes(p+i)?'checked':''}>${x}</label>`).join('');
+ $('dang').innerHTML=c(DANG,'d');$('oth').innerHTML=c(OTH,'o');$('s-age').value=S.age;triage();
+ const me=cur().f;$('facs').innerHTML=[...FAC].sort((a,b)=>(b.k===me)-(a.k===me)).map(f=>`<div class="fac"><h3>${f.n}</h3><p>${f.k===me?'<b>In your village.</b> ':''}${f.d}</p>${f.t?`<a href="tel:${f.t.replace(/ /g,'')}">${f.t}</a>${f.w?`<small>${f.w}</small>`:''}`:`<label for="n-${f.k}">Phone number not found. Ask the nurse and save it here:</label><input id="n-${f.k}" data-num="${f.k}" type="tel" maxlength="20" value="${esc(S.num[f.k]||'')}">`}</div>`).join('')+`<div class="fac"><h3>Other emergency numbers</h3><p>Fire <a href="tel:998">998</a> &nbsp; Police <a href="tel:999">999</a></p></div>`}
+function prep(){$('chk').innerHTML=CHK.map((x,i)=>`<label class="ck"><input type="checkbox" id="c-${i}" data-c="${i}" ${S.chk.includes(i)?'checked':''}>${x}</label>`).join('');pbar();
+ const r=['PM10 up to 45, PM2.5 up to 15','PM10 up to 75, PM2.5 up to 37.5','PM10 up to 150, PM2.5 up to 75','PM10 above 150 or PM2.5 above 75'];
+ $('lv').innerHTML=LV.map((l,i)=>`<div class="l${i}" style="background:var(--c);color:#fff;padding:9px 14px"><b>${l.en}</b><br>${r[i]}</div>`).join('')}
+function pbar(){const n=S.chk.length;$('pc').textContent=`${n} of ${CHK.length} done`;$('pb').firstElementChild.style.width=n/CHK.length*100+'%'}
+
+const tab=()=>{const h=location.hash.slice(1);return NAV.some(n=>n[0]===h)?h:'air'};
+function nav(k){$('nav').innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${tab()===n[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24"><path d="${n[3]}"/></svg>${tr(n[1],n[2])}${n[0]==='alerts'&&k?`<span id="badge">${k}</span>`:''}</a>`).join('')}
+function show(){NAV.forEach(n=>$('v-'+n[0]).hidden=n[0]!==tab());$('main').scrollTop=0;alerts();$('toast').classList.toggle('on',$('toast').classList.contains('on')&&tab()!=='alerts');flow()}
+function sim(){$('sc').innerHTML=SC.map((c,i)=>`<button data-sc="${i}" aria-pressed="${i===S.sc}">${c.n}</button>`).join('');
+ $('i-sp').value=S.sp;$('i-dir').value=S.dir;$('i-act').value=S.act;$('o-sp').textContent=S.sp+' km/h';$('o-dir').textContent=dn(S.dir);$('o-act').textContent=S.act+'%'}
+function live(){air();map();alerts();sim();save()}
+function all(){$('lang').textContent=S.lang?'ENG':'SET';$('village').value=S.v;live();health();prep();reps()}
+
+let P=[],raf=0;const still=matchMedia('(prefers-reduced-motion:reduce)');
+function flow(){cancelAnimationFrame(raf);const c=$('cv');if(tab()!=='map')return;const R=devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;c.width=W*R;c.height=H*R;const g=c.getContext('2d');g.scale(R,R);
+ if(!P.length)P=Array.from({length:60},()=>[Math.random(),Math.random()]);
+ const f=()=>{const A=toward()*Math.PI/180,q=S.sp/22,dx=Math.sin(A),dy=-Math.cos(A),l=5+S.sp/2.5;g.clearRect(0,0,W,H);g.strokeStyle='rgba(110,140,155,.6)';g.lineWidth=1.500;g.beginPath();
+  P.forEach(p=>{p[0]=(p[0]+dx*q/W+1)%1;p[1]=(p[1]+dy*q/H+1)%1;const x=p[0]*W,y=p[1]*H;g.moveTo(x,y);g.lineTo(x-dx*l,y-dy*l)});g.stroke();if(!still.matches)raf=requestAnimationFrame(f)};f()}
+
+$('village').innerHTML=V.map(v=>`<option value="${v.id}">${v.n}</option>`).join('');
+$('village').onchange=e=>{S.v=e.target.value;sel=0;all()};
+$('lang').onclick=()=>{S.lang=S.lang?0:1;all()};
+$('simb').onclick=()=>$('sim').classList.toggle('on');$('simx').onclick=()=>$('sim').classList.remove('on');
+$('main').addEventListener('pointerdown',()=>$('sim').classList.remove('on'));
+$('toast').onclick=()=>{$('toast').classList.remove('on');location.hash='alerts'};
+[['i-sp','sp'],['i-dir','dir'],['i-act','act']].forEach(([i,k])=>$(i).oninput=e=>{S[k]=+e.target.value;live();if(still.matches)flow()});
+const copy=async(t,b)=>{try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Could not copy';if(!b.nextElementSibling?.classList.contains('sms')){const p=document.createElement('p');p.className='sms';p.textContent=t;b.after(p)}}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k],[data-w],[data-v],[data-ok],[data-sms],[data-copy],[data-del],[data-sc],#ref');if(!b)return;const d=b.dataset;
+ if(d.k){sel=+d.k;air()}
+ else if(d.w){S.who=S.who.includes(d.w)?S.who.filter(x=>x!==d.w):[...S.who,d.w];live()}
+ else if(d.v){S.v=d.v;sel=0;all()}
+ else if(d.ok){if(!S.ok.includes(d.ok))S.ok.push(d.ok);alerts()}
+ else if(d.sms){open[d.sms]=!open[d.sms];alerts()}
+ else if(d.copy)copy(getAlerts().find(a=>a.id===d.copy).s,b);
+ else if(d.del){S.rep.splice(+d.del,1);save();reps()}
+ else if(d.sc){S.sc=+d.sc;const c=SC[S.sc];S.sp=c.sp;S.dir=c.dir;S.act=c.act;sel=0;live();if(still.matches)flow()}
+ else if(b.id==='ref')copy(refText(),b)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('sim').classList.remove('on');if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('.pin')){e.preventDefault();S.v=e.target.dataset.v;all()}});
+document.addEventListener('change',e=>{const d=e.target.dataset,t=(a,x,on)=>on?[...a.filter(y=>y!==x),x]:a.filter(y=>y!==x);
+ if(d.s){S.sy=t(S.sy,d.s,e.target.checked);triage()}else if(d.c){S.chk=t(S.chk,+d.c,e.target.checked);pbar();save()}else if(d.num){S.num[d.num]=e.target.value;save()}else if(e.target.id==='s-age'){S.age=e.target.value;triage()}});
+$('sy').onsubmit=e=>e.preventDefault();
+$('rf').onsubmit=e=>{e.preventDefault();const bad=$('r-bad').value;S.rep.unshift({w:$('r-what').value,b:bad,n:$('r-note').value.trim(),v:cur().n,t:new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})});$('r-note').value='';$('rmsg').textContent=bad.startsWith('People')?'Saved on this phone. If someone is struggling to breathe, call 997 now.':'Saved on this phone.';save();reps()};
+addEventListener('hashchange',show);const ro=new ResizeObserver(()=>flow());ro.observe($('mapbox'));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,note:$('r-note').value}));
+const start=d=>{if(d?.S)S={...S,...d.S};if(d?.note)$('r-note').value=d.note;all();show()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
